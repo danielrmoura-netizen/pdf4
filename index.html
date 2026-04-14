@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Atividade - Pedido de Compra</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Controles do topo */
+        .controles {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-imprimir { background-color: #4b5563; }
+        .btn-imprimir:hover { background-color: #374151; }
+        
+        .btn-pdf { background-color: #2563eb; }
+        .btn-pdf:hover { background-color: #1d4ed8; }
+
+        /* Área do Documento A4 */
+        #documento {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* Cabeçalho */
+        .header {
+            border-bottom: 2px solid #333;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .empresa-info h1 {
+            margin: 0 0 5px 0;
+            font-size: 24px;
+            color: #111;
+        }
+
+        .empresa-info p {
+            margin: 2px 0;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .doc-info {
+            text-align: right;
+        }
+
+        .doc-info h2 {
+            margin: 0 0 5px 0;
+            font-size: 20px;
+            color: #111;
+        }
+
+        .doc-info p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        /* Tabela de Itens */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f3f4f6;
+            color: #111;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        
+        .text-left { text-align: left; }
+
+        td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        [contenteditable="true"] {
+            outline: none;
+            padding: 2px;
+        }
+        [contenteditable="true"]:focus {
+            background-color: #eef2ff;
+        }
+
+        /* Totais */
+        .total-box {
+            text-align: right;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            padding: 10px;
+            background-color: #f3f4f6;
+            border: 1px solid #ddd;
+        }
+
+        /* Observações */
+        .observacoes {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 50px;
+            font-size: 14px;
+        }
+
+        .observacoes h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #111;
+        }
+
+        /* Assinaturas */
+        .assinaturas {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 60px;
+        }
+
+        .ass-box {
+            width: 40%;
+            text-align: center;
+        }
+
+        .linha {
+            border-top: 1px solid #000;
+            margin-bottom: 8px;
+        }
+
+        .ass-box p {
+            margin: 2px 0;
+            font-size: 14px;
+        }
+
+        .ass-titulo {
+            font-weight: bold;
+            color: #555;
+        }
+
+        /* Configuração de Impressão */
+        @media print {
+            body { background: #fff; padding: 0; }
+            .controles { display: none; }
+            #documento { box-shadow: none; border: none; padding: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controles">
+        <button class="btn btn-imprimir" onclick="window.print()">🖨️ Imprimir</button>
+        <button class="btn btn-pdf" onclick="gerarPDF()">📄 Gerar PDF</button>
+    </div>
+
+    <div id="documento">
+        
+        <div class="header">
+            <div class="empresa-info">
+                <h1 contenteditable="true">COMERCIAL ABC LTDA</h1>
+                <p contenteditable="true">CNPJ: 12.345.678/0001-90</p>
+                <p contenteditable="true">Rua das Flores, 123 - Centro - São Paulo/SP</p>
+            </div>
+            <div class="doc-info">
+                <h2>PEDIDO DE COMPRA</h2>
+                <p><strong>Nº do Pedido:</strong> <span contenteditable="true">2026-001</span></p>
+                <p><strong>Data de Emissão:</strong> <span id="data-atual" contenteditable="true"></span></p>
+            </div>
+        </div>
+
+        <table id="tabela-itens">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">Item</th>
+                    <th class="text-left" style="width: 45%;">Descrição do Produto</th>
+                    <th style="width: 10%;">Qtd</th>
+                    <th style="width: 20%;">Valor Unit. (R$)</th>
+                    <th style="width: 20%;">Valor Total (R$)</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+
+        <div class="total-box">
+            TOTAL GERAL: R$ <span id="total-geral">0,00</span>
+        </div>
+
+        <div class="observacoes">
+            <h3>Observações Gerais</h3>
+            <p contenteditable="true" style="margin: 0; color: #555;">
+                Solicitamos que a entrega seja realizada em horário comercial. 
+                O pagamento será efetuado via boleto bancário com prazo de 30 dias após o faturamento.
+            </p>
+        </div>
+
+        <div class="assinaturas">
+            <div class="ass-box">
+                <div class="linha"></div>
+                <p contenteditable="true"><strong>João da Silva</strong></p>
+                <p class="ass-titulo">Assinatura do Solicitante</p>
+                <p style="font-size: 12px; color: #777;">(Quem pediu)</p>
+            </div>
+            <div class="ass-box">
+                <div class="linha"></div>
+                <p contenteditable="true"><strong>Maria Souza</strong></p>
+                <p class="ass-titulo">Assinatura do Aprovador</p>
+                <p style="font-size: 12px; color: #777;">(Diretoria/Gerência)</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. Preenchendo a Data Atual Automaticamente
+        const hoje = new Date();
+        document.getElementById('data-atual').innerText = hoje.toLocaleDateString('pt-BR');
+
+        // 2. Lista com no mínimo 8 itens clássicos de escritório/empresa
+        const listaItens = [
+            { desc: "Papel Sulfite A4 (Caixa com 10 resmas)", qtd: 5, valor: 210.00 },
+            { desc: "Caneta Esferográfica Azul (Caixa c/ 50)", qtd: 2, valor: 45.50 },
+            { desc: "Cartucho de Tinta Preto HP 664", qtd: 4, valor: 89.90 },
+            { desc: "Teclado e Mouse sem Fio Logitech", qtd: 3, valor: 150.00 },
+            { desc: "Monitor Dell 24 Polegadas", qtd: 2, valor: 850.00 },
+            { desc: "Cadeira de Escritório Ergonômica", qtd: 2, valor: 620.00 },
+            { desc: "Caderno Universitário 10 Matérias", qtd: 10, valor: 25.00 },
+            { desc: "Grampeador de Mesa Médio", qtd: 3, valor: 35.00 }
+        ];
+
+        const tbody = document.querySelector("#tabela-itens tbody");
+
+        // 3. Gerando as linhas da tabela
+        listaItens.forEach((item, index) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>0${index + 1}</td>
+                <td class="text-left" contenteditable="true">${item.desc}</td>
+                <td contenteditable="true" class="qtd" onkeyup="calcular()">${item.qtd}</td>
+                <td contenteditable="true" class="valor" onkeyup="calcular()">${item.valor.toFixed(2).replace('.', ',')}</td>
+                <td class="subtotal">0,00</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // 4. Função de Cálculo (Valor Unitário x Quantidade)
+        function calcular() {
+            let total = 0;
+            const linhas = document.querySelectorAll("#tabela-itens tbody tr");
+
+            linhas.forEach(linha => {
+                // Pega os valores, troca vírgula por ponto para o JavaScript calcular
+                let qtd = parseFloat(linha.querySelector(".qtd").innerText.replace(',', '.')) || 0;
+                let valor = parseFloat(linha.querySelector(".valor").innerText.replace(',', '.')) || 0;
+                
+                let subtotal = qtd * valor;
+                
+                // Formata o subtotal de volta para o padrão brasileiro com vírgula
+                linha.querySelector(".subtotal").innerText = subtotal.toFixed(2).replace('.', ',');
+                
+                total += subtotal;
+            });
+
+            document.getElementById("total-geral").innerText = total.toFixed(2).replace('.', ',');
+        }
+
+        // 5. Função para Gerar o PDF (Usando a biblioteca da aula)
+        function gerarPDF() {
+            const elemento = document.getElementById("documento");
+            
+            const opt = {
+                margin:       0,
+                filename:     'Atividade_Pedido_Compra_Normal.pdf',
+                image:        { type: 'jpeg', quality: 1.0 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(elemento).save();
+        }
+
+        // Executa o cálculo inicial assim que a página carrega
+        calcular();
+    </script>
+</body>
+</html>
